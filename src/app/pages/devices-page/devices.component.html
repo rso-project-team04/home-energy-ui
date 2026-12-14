@@ -1,0 +1,66 @@
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">YOUR CONNECTED HOME</span>
+    <h1>Devices</h1>
+    <p>Manage your connected devices and keep an eye on their energy use.</p>
+  </div>
+  <button class="outline-button">＋ Add device</button>
+</div>
+<div class="metric-grid three">
+  <div class="metric-card">
+    <span class="metric-label">CONNECTED DEVICES</span><b>{{ devices().length }}</b><small><i class="tiny-dot"></i> {{
+      onlineCount() }} online</small>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">CURRENT POWER</span><b>{{ currentPower() }} <small>W</small></b><small>Across active
+      devices</small>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">DEVICES RUNNING</span><b>{{ runningCount() }}</b><small>Currently switched on</small>
+  </div>
+</div>
+
+<div class="section-heading">
+  <div>
+    <h2>All devices</h2>
+    <p>Control devices in every room.</p>
+  </div>
+  <span class="count-label">{{ devices().length }} DEVICES</span>
+</div>
+
+<div class="device-grid">
+  @for (device of devices(); track device.id) {
+  <article class="device-card">
+    <span class="status" [class.offline]="!device.online">{{ device.online ? 'Online' : 'Offline' }}</span>
+    <div class="device-info">
+      <span>{{ device.room }}</span>
+      <h3>{{ device.name }}</h3>
+    </div>
+    <div class="device-bottom">
+      <div><b>{{ device.power_rating }} W</b><small>Current draw</small></div>
+      <!-- <button class="toggle" [class.checked]="device.is_on" [disabled]="!device.online" (click)="toggle(device)"
+        [attr.aria-label]="'Toggle ' + device.name">
+        <span></span>
+      </button> -->
+      <button
+        class="toggle"
+        [class.checked]="device.is_on"
+        [class.loading]="isUpdating(device.id)"
+        [disabled]="!device.online || isUpdating(device.id)"
+        (click)="toggle(device)"
+        [attr.aria-label]="'Toggle ' + device.name"
+        [attr.aria-busy]="isUpdating(device.id)"
+      >
+        @if (isUpdating(device.id)) {
+          <span class="spinner"></span>
+        } @else {
+          <span></span>
+        }
+      </button>
+    </div>
+  </article>
+  }
+  @empty {
+  <p class="empty-state">No devices found.</p>
+  }
+</div>

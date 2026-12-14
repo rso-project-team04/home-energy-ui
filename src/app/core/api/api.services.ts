@@ -3,10 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export interface Device {
-  id: string; name: string; room: string; type: string;
-  online: boolean; on: boolean; watts: number;
-}
 export interface UsagePoint { label: string; kwh: number; }
 export interface AutomationRule {
   id: string; name: string; description: string; enabled: boolean; schedule: string;
@@ -16,22 +12,44 @@ export interface Insight {
   saving: string; impact: 'High' | 'Medium' | 'Low';
 }
 
+export interface Device {
+  id: number;
+  name: string;
+  room: number;
+  power_rating: number;
+  power_draw: number;
+  is_on: boolean;
+  online: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DevicesApiService {
   private readonly url = `${environment.apiBaseUrl}/devices`;
   private readonly demo: Device[] = [
-    { id: 'd1', name: 'Living room lights', room: 'Living room', type: 'Lighting', online: true, on: true, watts: 18 },
-    { id: 'd2', name: 'Thermostat', room: 'Hallway', type: 'Climate', online: true, on: true, watts: 420 },
-    { id: 'd3', name: 'Kitchen appliance', room: 'Kitchen', type: 'Appliance', online: true, on: false, watts: 0 },
-    { id: 'd4', name: 'Bedroom plug', room: 'Bedroom', type: 'Smart plug', online: false, on: false, watts: 0 }
+    { id: 1, name: 'Living room lights', room: 1, is_on: true, power_rating: 18, power_draw:0.0, online: true },
+    { id: 2, name: 'Thermostat', room: 1, is_on: true, power_rating: 420, power_draw:0.0, online: true },
+    { id: 3, name: 'Kitchen appliance', room: 1, is_on: false, power_rating: 0, power_draw:0.0, online: true },
+    { id: 4, name: 'Bedroom plug', room: 1, is_on: false, power_rating: 0, power_draw:0.0, online: true }
   ];
   constructor(private http: HttpClient) {}
-  list(): Observable<Device[]> { return of(this.demo); /* return this.http.get<Device[]>(this.url); */ }
-  setPower(id: string, on: boolean): Observable<void> {
-    const device = this.demo.find(item => item.id === id);
-    if (device) { device.on = on; device.watts = on ? (device.id === 'd2' ? 420 : 18) : 0; }
-    return of(void 0); /* return this.http.patch<void>(`${this.url}/${id}/power`, { on }); */
+  list(): Observable<Device[]> {
+      return this.http.get<Device[]>(
+          `${environment.apiBaseUrl}/devices`
+      );
   }
+  
+  toggleDevice(id: number): Observable<Device> {
+    return this.http.put<Device>(`${this.url}/${id}/toggle`, { });
+  }
+  // setPower(id: string, on: boolean): Observable<void> {
+  //   const device = this.demo.find(item => item.id === id);
+  //   if (device) {
+  //     device.is_on = on;
+  //     // device.power_rating = on ? (device.id === 'd2' ? 420 : 18) : 0;
+  //   }
+  //   // return of(void 0); /* return this.http.patch<void>(`${this.url}/${id}/power`, { on }); */
+  //   return of(void 0)
+  // }
 }
 
 @Injectable({ providedIn: 'root' })

@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './layout/shell.component';
 import { LoginComponent } from './pages/login.component';
-import { DevicesComponent } from './pages/devices.component';
+import { DevicesComponent } from './pages/devices-page/devices.component';
 import { UsageComponent } from './pages/usage.component';
 import { AutomationComponent } from './pages/automation.component';
 import { InsightsComponent } from './pages/insights.component';

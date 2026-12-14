@@ -1,0 +1,82 @@
+import { Component, OnInit, signal, computed } from '@angular/core';
+import { DevicesApiService, Device } from '../../core/api/api.services';
+import { finalize } from 'rxjs';
+
+
+@Component({
+ selector: 'app-devices', standalone: true, templateUrl: './devices.component.html', styleUrl: './devices.component.css'
+})
+export class DevicesComponent implements OnInit {
+  devices = signal<Device[]>([]);
+  updatingDevices = signal<Set<number>>(new Set());
+
+  constructor(
+    private api: DevicesApiService,
+  ) {}
+  ngOnInit(): void {
+  this.api.list().subscribe(items => {
+    this.devices.set(items);
+    
+    // this.cdr.markForCheck()
+  });
+}
+  onlineCount = computed(() => this.devices().filter(d => d.online).length);
+  runningCount = computed(() => this.devices().filter(d => d.is_on).length);
+  currentPower = computed(() => this.devices().reduce((sum, d) => sum + d.power_draw, 0));
+  
+  isUpdating(id: number): boolean {
+    return this.updatingDevices().has(id);
+  }
+
+  // icon(type: string): string { return type === 'Lighting' ? '☼' : type === 'Climate' ? '⌁' : type === 'Appliance' ? '▤' : '⌑'; }
+  icon(type: string): string {
+    return type === 'Lighting' ? 'L' : type === 'Climate' ? 'C' : type === 'Appliance' ? 'A' : 'O';
+  }
+  // toggle(device: Device): void {
+  //   // this.api.setPower(device.id, !device.is_on).subscribe(() => device.is_on = !device.is_on);
+  //   this.api.toggleDevice(device.id).subscribe(
+  //     device => console.log(device)
+  //   );
+  // }
+  toggle(device: Device): void {
+  // Prevent multiple requests for the same device
+  if (this.isUpdating(device.id) || !device.online) {
+    return;
+  }
+
+  // Mark this device as loading
+  this.updatingDevices.update(ids => new Set(ids).add(device.id));
+
+  this.api.toggleDevice(device.id)
+    .pipe(
+      finalize(() => {
+        // Remove loading state when request finishes
+        this.updatingDevices.update(ids => {
+          const updated = new Set(ids);
+          updated.delete(device.id);
+          return updated;
+        });
+      })
+    )
+    .subscribe({
+      next: (updatedDevice) => {
+        // Replace the old device with the updated API response
+        this.devices.update(devices =>
+          devices.map(d =>
+            d.id === updatedDevice.id ? updatedDevice : d
+          )
+        );
+      },
+      error: (err) => {
+        console.error('Failed to toggle device:', err);
+      }
+    });
+}
+//   this.devices.update(devices =>
+//   devices.map(d =>
+//     d.id === device.id
+//       ? { ...d, is_on: !d.is_on }
+//       : d
+//   )
+// );
+}
