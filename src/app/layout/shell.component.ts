@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth/auth.service';
   template: `
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" routerLink="/devices"><span class="brand-mark">w</span><span> wattwise <small>SMART HOME ENERGY</small></span></a>
+      <a class="brand" routerLink="/devices"><span class="brand-mark">w</span><span> Home Energy <small>SMART HOME ENERGY</small></span></a>
       <div class="nav-label">WORKSPACE</div>
       <nav>
         <a routerLink="/devices" routerLinkActive="active"><span class="nav-icon">▦</span> Devices</a>
@@ -21,7 +21,7 @@ import { AuthService } from '../core/auth/auth.service';
     </aside>
     <main class="main-area"><header class="topbar"><div><span class="crumb">MY HOME</span><span class="crumb-sep">/</span><b>Energy dashboard</b></div><div class="topbar-right"><span class="live-status"><i></i> Live overview</span><span class="date-label">⌁ &nbsp; Your home</span></div></header>
       <section class="page-content"><router-outlet /></section>
-      <footer class="footer">WATTWISE <span>·</span> SMARTER ENERGY, EVERY DAY</footer>
+      <footer class="footer">HOME ENERGY <span>·</span> SMARTER ENERGY, EVERY DAY</footer>
     </main>
   </div>`
 })

@@ -69,6 +69,7 @@ export class DevicesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to toggle device:', err);
+        // mark as unavailable
       }
     });
 }
