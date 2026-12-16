@@ -20,17 +20,21 @@
   </div>
 </div>
 
+@if (selected(); as device) {
+<app-device-chart [deviceId]="device.id" [name]="device.name" />
+}
+
 <div class="section-heading">
   <div>
     <h2>All devices</h2>
-    <p>Control devices in every room.</p>
+    <p>Control devices in every room. Click a device to see its graph.</p>
   </div>
   <span class="count-label">{{ devices().length }} DEVICES</span>
 </div>
 
 <div class="device-grid">
   @for (device of devices(); track device.id) {
-  <article class="device-card">
+  <article class="device-card" [class.selected]="selected()?.id === device.id" (click)="selected.set(device)">
     <span class="status" [class.offline]="!device.online">{{ device.online ? 'Online' : 'Offline' }}</span>
     <div class="device-info">
       <span>{{ device.room }}</span>

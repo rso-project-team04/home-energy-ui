@@ -7,6 +7,8 @@ export interface UsagePoint { label: string; kwh: number; }
 export interface TelemetryPoint { t: string; value: number; }
 export interface DeviceEnergy { deviceId: string; points: TelemetryPoint[]; }
 export interface EnergyResponse { unit: string; devices: DeviceEnergy[]; }
+export interface SeriesPoint { t: string; value: number | boolean; }
+export interface SeriesResponse { unit: string | null; points: SeriesPoint[]; }
 export interface AutomationRule {
   id: string; name: string; description: string; enabled: boolean; schedule: string;
 }
@@ -63,6 +65,24 @@ export class UsageApiService {
   energy(start: Date, end: Date, interval: '1h' | '1d'): Observable<EnergyResponse> {
     return this.http.get<EnergyResponse>(`${this.url}/energy`, {
       params: { start: start.toISOString(), end: end.toISOString(), interval }
+    });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class TelemetryApiService {
+  private readonly url = `${environment.apiBaseUrl}/telemetry/devices`;
+  constructor(private http: HttpClient) {}
+  // average of a numeric measurement per interval, e.g. power in W
+  metric(deviceId: number, metric: string, start: Date, end: Date, interval: '5m' | '1h' | '1d'): Observable<SeriesResponse> {
+    return this.http.get<SeriesResponse>(`${this.url}/${deviceId}/metrics/${metric}`, {
+      params: { start: start.toISOString(), end: end.toISOString(), interval }
+    });
+  }
+  // every change of a state; each value holds until the next point
+  state(deviceId: number, attribute: string, start: Date, end: Date): Observable<SeriesResponse> {
+    return this.http.get<SeriesResponse>(`${this.url}/${deviceId}/state/${attribute}`, {
+      params: { start: start.toISOString(), end: end.toISOString() }
     });
   }
 }

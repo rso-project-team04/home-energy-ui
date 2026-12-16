@@ -1,14 +1,16 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { DevicesApiService, Device } from '../../core/api/api.services';
+import { DeviceChartComponent } from './device-chart.component';
 import { finalize } from 'rxjs';
 
 
 @Component({
- selector: 'app-devices', standalone: true, templateUrl: './devices.component.html', styleUrl: './devices.component.css'
+ selector: 'app-devices', standalone: true, imports: [DeviceChartComponent], templateUrl: './devices.component.html', styleUrl: './devices.component.css'
 })
 export class DevicesComponent implements OnInit {
   devices = signal<Device[]>([]);
   updatingDevices = signal<Set<number>>(new Set());
+  selected = signal<Device | null>(null);
 
   constructor(
     private api: DevicesApiService,
@@ -16,6 +18,8 @@ export class DevicesComponent implements OnInit {
   ngOnInit(): void {
   this.api.list().subscribe(items => {
     this.devices.set(items);
+    // show a graph straight away: the first running device, or the first one
+    if (!this.selected()) this.selected.set(items.find(d => d.is_on) ?? items[0] ?? null);
     
     // this.cdr.markForCheck()
   });
