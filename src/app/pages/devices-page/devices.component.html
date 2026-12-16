@@ -37,7 +37,8 @@
       <h3>{{ device.name }}</h3>
     </div>
     <div class="device-bottom">
-      <div><b>{{ device.power_rating }} W</b><small>Current draw</small></div>
+      <div><b>{{ device.power_rating }} W</b><small>Power rating</small></div>
+      <div><b>{{ device.power_draw }} W</b><small>Current draw</small></div>
       <!-- <button class="toggle" [class.checked]="device.is_on" [disabled]="!device.online" (click)="toggle(device)"
         [attr.aria-label]="'Toggle ' + device.name">
         <span></span>

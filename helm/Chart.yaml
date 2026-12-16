@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ui
+description: The Home Energy app UI (nginx serving the static page and proxying /api to the backend services) as a standalone Helm chart.
+type: application
+version: 0.1.0
+appVersion: "1.0"

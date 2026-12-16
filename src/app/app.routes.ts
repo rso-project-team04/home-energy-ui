@@ -8,13 +8,27 @@ import { AutomationComponent } from './pages/automation.component';
 import { InsightsComponent } from './pages/insights.component';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: '', component: ShellComponent, canActivate: [authGuard], children: [
-    { path: '', pathMatch: 'full', redirectTo: 'devices' },
-    { path: 'devices', component: DevicesComponent },
-    { path: 'usage', component: UsageComponent },
-    { path: 'automation', component: AutomationComponent },
-    { path: 'insights', component: InsightsComponent }
-  ]},
-  { path: '**', redirectTo: '' }
+  { path: 'login', redirectTo: 'devices', pathMatch: 'full' },
+  {
+    path: '',
+    component: ShellComponent,
+    // canActivate: [authGuard], // Temporarily disabled
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'devices' },
+      { path: 'devices', component: DevicesComponent },
+      { path: 'usage', component: UsageComponent },
+      { path: 'automation', component: AutomationComponent },
+      { path: 'insights', component: InsightsComponent }
+    ]
+  },
+  // { path: 'login', component: LoginComponent },
+  // { path: '', component: ShellComponent, canActivate: [authGuard], children: [
+  //   { path: '', pathMatch: 'full', redirectTo: 'devices' },
+  //   { path: 'devices', component: DevicesComponent },
+  //   { path: 'usage', component: UsageComponent },
+  //   { path: 'automation', component: AutomationComponent },
+  //   { path: 'insights', component: InsightsComponent }
+  // ]},
+  { path: '**', redirectTo: '' },
+  // { path: 'login', redirectTo: '' }
 ];
