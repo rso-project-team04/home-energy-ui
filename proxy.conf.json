@@ -1,4 +1,10 @@
 {
+  "/api/telemetry/**": {
+    "target": "http://localhost:8001",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/api/**": {
     "target": "http://localhost:8000",
     "secure": false,
