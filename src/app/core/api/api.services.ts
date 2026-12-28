@@ -43,8 +43,14 @@ export class DevicesApiService {
       );
   }
   
-  toggleDevice(id: number): Observable<Device> {
-    return this.http.put<Device>(`${this.url}/${id}/toggle`, { });
+  // toggleDevice(id: number): Observable<Device> {
+  //   return this.http.put<Device>(`${this.url}/${id}/toggle`, { });
+  // }
+  turnOnDevice(id: number): Observable<Device> {
+    return this.http.put<Device>(`${this.url}/${id}/on`, { });
+  }
+  turnOffDevice(id: number): Observable<Device> {
+    return this.http.put<Device>(`${this.url}/${id}/off`, { });
   }
   // setPower(id: string, on: boolean): Observable<void> {
   //   const device = this.demo.find(item => item.id === id);

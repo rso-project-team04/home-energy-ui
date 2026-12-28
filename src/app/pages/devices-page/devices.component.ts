@@ -5,7 +5,7 @@ import { finalize } from 'rxjs';
 
 
 @Component({
- selector: 'app-devices', standalone: true, imports: [DeviceChartComponent], templateUrl: './devices.component.html', styleUrl: './devices.component.css'
+  selector: 'app-devices', standalone: true, imports: [DeviceChartComponent], templateUrl: './devices.component.html', styleUrl: './devices.component.css'
 })
 export class DevicesComponent implements OnInit {
   devices = signal<Device[]>([]);
@@ -14,20 +14,20 @@ export class DevicesComponent implements OnInit {
 
   constructor(
     private api: DevicesApiService,
-  ) {}
+  ) { }
   ngOnInit(): void {
-  this.api.list().subscribe(items => {
-    this.devices.set(items);
-    // show a graph straight away: the first running device, or the first one
-    if (!this.selected()) this.selected.set(items.find(d => d.is_on) ?? items[0] ?? null);
-    
-    // this.cdr.markForCheck()
-  });
-}
+    this.api.list().subscribe(items => {
+      this.devices.set(items);
+      // show a graph straight away: the first running device, or the first one
+      if (!this.selected()) this.selected.set(items.find(d => d.is_on) ?? items[0] ?? null);
+
+      // this.cdr.markForCheck()
+    });
+  }
   onlineCount = computed(() => this.devices().filter(d => d.online).length);
   runningCount = computed(() => this.devices().filter(d => d.is_on).length);
   currentPower = computed(() => this.devices().reduce((sum, d) => sum + d.power_draw, 0));
-  
+
   isUpdating(id: number): boolean {
     return this.updatingDevices().has(id);
   }
@@ -42,46 +42,84 @@ export class DevicesComponent implements OnInit {
   //     device => console.log(device)
   //   );
   // }
-  toggle(device: Device): void {
-  // Prevent multiple requests for the same device
-  if (this.isUpdating(device.id) || !device.online) {
-    return;
+  turnOn(device: Device): void {
+    if (this.isUpdating(device.id) || !device.online) {
+      return;
+    }
+
+    // Mark this device as loading
+    this.updatingDevices.update(ids => new Set(ids).add(device.id));
+
+    this.api.turnOnDevice(device.id)
+      .pipe(
+        finalize(() => {
+          // Remove loading state when request finishes
+          this.updatingDevices.update(ids => {
+            const updated = new Set(ids);
+            updated.delete(device.id);
+            return updated;
+          });
+        })
+      )
+      .subscribe({
+        next: (updatedDevice) => {
+          // Replace the old device with the updated API response
+          this.devices.update(devices =>
+            devices.map(d =>
+              d.id === updatedDevice.id ? updatedDevice : d
+            )
+          );
+        },
+        error: (err) => {
+          console.error('Failed to turn on device:', err);
+          // mark as unavailable
+        }
+      });
   }
+  
+  turnOff(device: Device): void {
+    if (this.isUpdating(device.id) || !device.online) {
+      return;
+    }
 
-  // Mark this device as loading
-  this.updatingDevices.update(ids => new Set(ids).add(device.id));
+    // Mark this device as loading
+    this.updatingDevices.update(ids => new Set(ids).add(device.id));
 
-  this.api.toggleDevice(device.id)
-    .pipe(
-      finalize(() => {
-        // Remove loading state when request finishes
-        this.updatingDevices.update(ids => {
-          const updated = new Set(ids);
-          updated.delete(device.id);
-          return updated;
-        });
-      })
-    )
-    .subscribe({
-      next: (updatedDevice) => {
-        // Replace the old device with the updated API response
-        this.devices.update(devices =>
-          devices.map(d =>
-            d.id === updatedDevice.id ? updatedDevice : d
-          )
-        );
-      },
-      error: (err) => {
-        console.error('Failed to toggle device:', err);
-        // mark as unavailable
+    this.api.turnOffDevice(device.id)
+      .pipe(
+        finalize(() => {
+          // Remove loading state when request finishes
+          this.updatingDevices.update(ids => {
+            const updated = new Set(ids);
+            updated.delete(device.id);
+            return updated;
+          });
+        })
+      )
+      .subscribe({
+        next: (updatedDevice) => {
+          // Replace the old device with the updated API response
+          this.devices.update(devices =>
+            devices.map(d =>
+              d.id === updatedDevice.id ? updatedDevice : d
+            )
+          );
+        },
+        error: (err) => {
+          console.error('Failed to turn off device:', err);
+          // mark as unavailable
+        }
+      });
+  }
+  
+  toggle(device: Device): void{
+    if(device.is_on){
+        console.log("turning device off")
+        this.turnOff(device)
       }
-    });
-}
-//   this.devices.update(devices =>
-//   devices.map(d =>
-//     d.id === device.id
-//       ? { ...d, is_on: !d.is_on }
-//       : d
-//   )
-// );
+    else {
+      console.log("turning device on")
+      this.turnOn(device)
+    }
+  }
 }

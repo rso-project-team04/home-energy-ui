@@ -2,8 +2,8 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, sign
 import { DecimalPipe } from '@angular/common';
 import { EMPTY, catchError, forkJoin, map, switchMap, timer } from 'rxjs';
 import { BarController, BarElement, CategoryScale, Chart, ChartOptions, LinearScale, Tooltip } from 'chart.js';
-import { Device, DevicesApiService, EnergyResponse, UsageApiService } from '../core/api/api.services';
-import { environment } from '../../environments/environment';
+import { Device, DevicesApiService, EnergyResponse, UsageApiService } from '../../core/api/api.services';
+import { environment } from '../../../environments/environment';
 
 // register only what this chart uses, so the bundle stays small
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
@@ -30,37 +30,13 @@ function rangeFor(period: Period): Range {
 
 const hour = (t: number) => new Date(t).toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' });
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric' });
-
 @Component({
   selector: 'app-usage', standalone: true, imports: [DecimalPipe],
   styles: [`
     .chart-box { position: relative; height: 280px; margin-top: 18px; }
     .period-buttons { display: flex; gap: 6px; }
   `],
-  template: `
-  <div class="page-heading">
-    <div><span class="eyebrow">UNDERSTAND YOUR FOOTPRINT</span><h1>Power usage</h1><p>Energy measured by telemetry-service, refreshed every 30 seconds.</p></div>
-    <div class="period-buttons">
-      <button [class.primary-button]="period() === 'day'" [class.select-button]="period() !== 'day'" (click)="period.set('day')">Today</button>
-      <button [class.primary-button]="period() === 'week'" [class.select-button]="period() !== 'week'" (click)="period.set('week')">This week</button>
-    </div>
-  </div>
-  @if (error()) { <p class="muted">{{ error() }}</p> }
-  <div class="metric-grid three">
-    <div class="metric-card"><span class="metric-label">{{ period() === 'day' ? 'ENERGY TODAY' : 'ENERGY THIS WEEK' }}</span><b>{{ total() | number: '1.2-2' }} <small>kWh</small></b><small>All devices together</small></div>
-    <div class="metric-card"><span class="metric-label">{{ period() === 'day' ? 'AVERAGE PER HOUR' : 'AVERAGE PER DAY' }}</span><b>{{ average() | number: '1.2-2' }} <small>kWh</small></b><small>So far, including the current {{ period() === 'day' ? 'hour' : 'day' }}</small></div>
-    <div class="metric-card"><span class="metric-label">ESTIMATED COST</span><b>€{{ total() * tariff | number: '1.2-2' }}</b><small>At {{ tariff }} € per kWh</small></div>
-  </div>
-  <section class="panel chart-panel">
-    <div class="panel-heading"><div><h2>Energy consumption</h2><p>{{ period() === 'day' ? 'Hourly' : 'Daily' }} use of the whole home · kWh · the lighter bar is still in progress</p></div></div>
-    <div class="chart-box"><canvas #canvas></canvas></div>
-  </section>
-  <div class="section-heading"><div><h2>Usage breakdown</h2><p>Where your energy goes, per device.</p></div></div>
-  <div class="panel breakdown">
-    @for (item of shares(); track item.id) {
-      <div class="break-row"><span class="break-icon">⌁</span><div class="break-main"><div><b>{{ item.name }}</b><span>{{ item.kwh | number: '1.0-3' }} kWh</span></div><div class="progress"><i [style.width.%]="item.pct"></i></div></div><strong>{{ item.pct }}%</strong></div>
-    } @empty { <p class="muted">No consumption measured in this period yet.</p> }
-  </div>`
+  templateUrl:  './usage.component.html'
 })
 export class UsageComponent implements AfterViewInit, OnDestroy {
   readonly period = signal<Period>('day');
