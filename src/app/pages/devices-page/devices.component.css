@@ -26,3 +26,12 @@
   outline: 2px solid #20a879;
   outline-offset: -2px;
 }
+
+.error-message {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #a12a1e;
+  font-size: 13px;
+}

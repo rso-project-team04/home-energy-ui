@@ -44,6 +44,20 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    {{- if .Values.backends.telemetry }}
+
+    # Telemetry API. No path after the address: the service expects /api/telemetry.
+    location /api/telemetry/ {
+        proxy_pass {{ .Values.backends.telemetry }};
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    {{- end }}
+
     # Devices API
     location /api/ {
         proxy_pass {{ .Values.backends.devices }}/;

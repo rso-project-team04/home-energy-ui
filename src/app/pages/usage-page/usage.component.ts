@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { EMPTY, catchError, forkJoin, map, switchMap, timer } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
 import { BarController, BarElement, CategoryScale, Chart, ChartOptions, LinearScale, Tooltip } from 'chart.js';
 import { Device, DevicesApiService, EnergyResponse, UsageApiService } from '../../core/api/api.services';
 import { environment } from '../../../environments/environment';
@@ -62,7 +62,9 @@ export class UsageComponent implements AfterViewInit, OnDestroy {
         const range = rangeFor(period);
         const start = new Date(range.start);
         const end = new Date(range.start + range.count * range.step);
-        return forkJoin([this.usage.energy(start, end, period === 'day' ? '1h' : '1d'), this.devices.list()]).pipe(
+        // devices only give the names, so the page also works without them
+        const devices = this.devices.list().pipe(catchError(() => of<Device[]>([])));
+        return forkJoin([this.usage.energy(start, end, period === 'day' ? '1h' : '1d'), devices]).pipe(
           map(([energy, devices]) => ({ energy, devices, range })),
           // keep the timer running when telemetry is down for a moment
           catchError(() => { this.error.set('Telemetry is not reachable.'); return EMPTY; })
