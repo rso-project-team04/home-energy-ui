@@ -1,0 +1,157 @@
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, signal, viewChild } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { EMPTY, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
+import { BarController, BarElement, CategoryScale, Chart, ChartOptions, LinearScale, Tooltip } from 'chart.js';
+import { Device, DevicesApiService, EnergyResponse, UsageApiService } from '../../core/api/api.services';
+import { environment } from '../../../environments/environment';
+
+// register only what this chart uses, so the bundle stays small
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
+
+type Period = 'day' | 'week';
+interface Range { start: number; step: number; count: number; }
+interface Bar { label: string; from: number; to: number; kwh: number; current: boolean; }
+interface Share { id: string; name: string; kwh: number; pct: number; }
+
+const HOUR = 3_600_000;
+const REFRESH = 30_000;
+const GREEN = '#20a879';
+const GREEN_IN_PROGRESS = 'rgba(32, 168, 121, 0.4)';
+
+// local midnight, because telemetry counts the intervals from start
+function rangeFor(period: Period): Range {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  if (period === 'week') start.setDate(start.getDate() - 6);
+  return period === 'day'
+    ? { start: start.getTime(), step: HOUR, count: 24 }
+    : { start: start.getTime(), step: 24 * HOUR, count: 7 };
+}
+
+const hour = (t: number) => new Date(t).toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' });
+const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric' });
+@Component({
+  selector: 'app-usage', standalone: true, imports: [DecimalPipe],
+  styles: [`
+    .chart-box { position: relative; height: 280px; margin-top: 18px; }
+    .period-buttons { display: flex; gap: 6px; }
+  `],
+  templateUrl:  './usage.component.html'
+})
+export class UsageComponent implements AfterViewInit, OnDestroy {
+  readonly period = signal<Period>('day');
+  readonly bars = signal<Bar[]>([]);
+  readonly shares = signal<Share[]>([]);
+  readonly error = signal('');
+  readonly total = computed(() => this.bars().reduce((sum, bar) => sum + bar.kwh, 0));
+  // future intervals are left out, otherwise the average drops during the day
+  readonly average = computed(() => {
+    const elapsed = this.bars().filter(bar => bar.from <= Date.now()).length;
+    return elapsed ? this.total() / elapsed : 0;
+  });
+  readonly tariff = environment.tariffEurPerKwh;
+
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private chart?: Chart<'bar', number[], string>;
+
+  constructor(private usage: UsageApiService, private devices: DevicesApiService) {
+    // a new period restarts the polling; the cleanup stops the old one
+    effect(onCleanup => {
+      const period = this.period();
+      const sub = timer(0, REFRESH).pipe(switchMap(() => {
+        const range = rangeFor(period);
+        const start = new Date(range.start);
+        const end = new Date(range.start + range.count * range.step);
+        // devices only give the names, so the page also works without them
+        const devices = this.devices.list().pipe(catchError(() => of<Device[]>([])));
+        return forkJoin([this.usage.energy(start, end, period === 'day' ? '1h' : '1d'), devices]).pipe(
+          map(([energy, devices]) => ({ energy, devices, range })),
+          // keep the timer running when telemetry is down for a moment
+          catchError(() => { this.error.set('Telemetry is not reachable.'); return EMPTY; })
+        );
+      })).subscribe(({ energy, devices, range }) => this.show(period, range, energy, devices));
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.chart = new Chart<'bar', number[], string>(this.canvas().nativeElement, {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Energy (kWh)', data: [], backgroundColor: [], borderRadius: 4, maxBarThickness: 48 }] },
+      options: this.options(),
+    });
+    this.render();
+  }
+
+  ngOnDestroy(): void {
+    this.chart?.destroy();
+  }
+
+  private show(period: Period, range: Range, energy: EnergyResponse, devices: Device[]): void {
+    const perInterval = new Map<number, number>();
+    const perDevice = new Map<string, number>();
+    for (const device of energy.devices) {
+      for (const point of device.points) {
+        const t = Date.parse(point.t);
+        perInterval.set(t, (perInterval.get(t) ?? 0) + point.value);
+        perDevice.set(device.deviceId, (perDevice.get(device.deviceId) ?? 0) + point.value);
+      }
+    }
+    const now = Date.now();
+    // intervals without measurements are missing in the response, they count as 0
+    this.bars.set(Array.from({ length: range.count }, (_, i) => {
+      const from = range.start + i * range.step;
+      const to = from + range.step;
+      const label = period === 'day' ? String(new Date(from).getHours()).padStart(2, '0') : day(from);
+      return { label, from, to, kwh: perInterval.get(from) ?? 0, current: from <= now && now < to };
+    }));
+    const total = this.total();
+    const names = new Map(devices.map(d => [String(d.id), d.name]));
+    this.shares.set([...perDevice.entries()]
+      .filter(([, kwh]) => kwh > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, kwh]) => ({ id, name: names.get(id) ?? `Device ${id}`, kwh, pct: total ? Math.round(kwh / total * 100) : 0 })));
+    this.error.set('');
+    this.render();
+  }
+
+  private render(): void {
+    if (!this.chart) return;
+    const bars = this.bars();
+    this.chart.data.labels = bars.map(bar => bar.label);
+    this.chart.data.datasets[0].data = bars.map(bar => bar.kwh);
+    this.chart.data.datasets[0].backgroundColor = bars.map(bar => (bar.current ? GREEN_IN_PROGRESS : GREEN));
+    this.chart.options = this.options();
+    this.chart.update('none');
+  }
+
+  private options(): ChartOptions<'bar'> {
+    const period = this.period();
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: 'kWh' } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => {
+              const bar = this.bars()[items[0]?.dataIndex ?? -1];
+              if (!bar) return '';
+              const when = period === 'day' ? `${hour(bar.from)}–${hour(bar.to)}` : day(bar.from);
+              return bar.current ? `${when} (in progress)` : when;
+            },
+            label: item => {
+              const kwh = item.parsed.y ?? 0;
+              return [`${kwh.toFixed(3)} kWh`, `€${(kwh * this.tariff).toFixed(2)}`];
+            },
+          },
+        },
+      },
+    };
+  }
+}

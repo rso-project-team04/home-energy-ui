@@ -6,13 +6,15 @@
   </div>
   <button class="outline-button">＋ Add device</button>
 </div>
+@if (loadError()) { <p class="error-message" role="alert">{{ loadError() }}</p> }
+@if (commandError()) { <p class="error-message" role="alert">{{ commandError() }}</p> }
 <div class="metric-grid three">
   <div class="metric-card">
     <span class="metric-label">CONNECTED DEVICES</span><b>{{ devices().length }}</b><small><i class="tiny-dot"></i> {{
       onlineCount() }} online</small>
   </div>
   <div class="metric-card">
-    <span class="metric-label">CURRENT POWER</span><b>{{ currentPower() }} <small>W</small></b><small>Across active
+    <span class="metric-label">CURRENT POWER</span><b>{{ currentPower() | number: '1.0-1' }} <small>W</small></b><small>Across active
       devices</small>
   </div>
   <div class="metric-card">
@@ -20,17 +22,21 @@
   </div>
 </div>
 
+@if (selected(); as device) {
+<app-device-chart [deviceId]="device.id" [name]="device.name" />
+}
+
 <div class="section-heading">
   <div>
     <h2>All devices</h2>
-    <p>Control devices in every room.</p>
+    <p>Control devices in every room. Click a device to see its graph.</p>
   </div>
   <span class="count-label">{{ devices().length }} DEVICES</span>
 </div>
 
 <div class="device-grid">
   @for (device of devices(); track device.id) {
-  <article class="device-card">
+  <article class="device-card" [class.selected]="selected()?.id === device.id" (click)="selected.set(device)">
     <span class="status" [class.offline]="!device.online">{{ device.online ? 'Online' : 'Offline' }}</span>
     <div class="device-info">
       <span>{{ device.room }}</span>
@@ -39,16 +45,12 @@
     <div class="device-bottom">
       <div><b>{{ device.power_rating }} W</b><small>Power rating</small></div>
       <div><b>{{ device.power_draw }} W</b><small>Current draw</small></div>
-      <!-- <button class="toggle" [class.checked]="device.is_on" [disabled]="!device.online" (click)="toggle(device)"
-        [attr.aria-label]="'Toggle ' + device.name">
-        <span></span>
-      </button> -->
       <button
         class="toggle"
         [class.checked]="device.is_on"
         [class.loading]="isUpdating(device.id)"
         [disabled]="!device.online || isUpdating(device.id)"
-        (click)="toggle(device)"
+        (click)="toggle(device); $event.stopPropagation()"
         [attr.aria-label]="'Toggle ' + device.name"
         [attr.aria-busy]="isUpdating(device.id)"
       >
@@ -62,6 +64,6 @@
   </article>
   }
   @empty {
-  <p class="empty-state">No devices found.</p>
+  <p class="empty-state">{{ loaded() ? 'No devices found.' : loadError() ? 'Devices could not be loaded.' : 'Loading devices…' }}</p>
   }
 </div>

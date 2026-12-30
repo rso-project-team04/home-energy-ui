@@ -19,6 +19,9 @@ service:
 # namespace; override if you renamed them (fullnameOverride) or split namespaces.
 backends:
   devices: "http://devices:8000"
+  # e.g. "http://telemetry:8001". Set it only once that Service exists: nginx does
+  # not start if it cannot find the host.
+  telemetry: ""
   # orders: "http://orders:8000"
   # notifications: "http://notifications:8000"
 

@@ -3,7 +3,7 @@ import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './layout/shell.component';
 import { LoginComponent } from './pages/login.component';
 import { DevicesComponent } from './pages/devices-page/devices.component';
-import { UsageComponent } from './pages/usage.component';
+import { UsageComponent } from './pages/usage-page/usage.component';
 import { AutomationComponent } from './pages/automation.component';
 import { InsightsComponent } from './pages/insights.component';
 
